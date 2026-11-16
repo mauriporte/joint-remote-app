@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiver_description">Lets your paired devices (phone, tablet, watch) control this one: Back, Home, D-pad, volume and media keys, typing into the focused text field, and links that arrive copied. Only devices you paired with a code on this screen can send anything.</string>
+</resources>

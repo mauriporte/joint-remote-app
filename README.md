@@ -1,0 +1,38 @@
+# Joint Remote
+
+Companion to [Joint Launcher](https://github.com/mauriporte/joint-launcher): one app on the phone, the tablet and the
+TV, plus a Wear OS watch app, that lets each device control the others.
+
+- **Remote:** D-pad, OK, Back, Home, volume and media keys, and text into the focused field.
+  The TV gets real key presses through Google TV's own remote protocol (pair once with the code the TV shows);
+  the tablet and phone through Joint Remote's accessibility service.
+- **Links:** share a link to Joint Remote, or *Paste & send link*: it lands on the other device already copied,
+  with a notification to open it (on the TV, an on-screen message; *Paste & open on the TV* opens it there).
+- **Files:** *Send a file with Blip* hands the files to Blip's own share screen.
+- **Order:** hold a device and drag it to rearrange the list; the widget and the watch follow it.
+- **Accent:** the OK ring follows the accent colour Joint Launcher broadcasts (`com.mau.remote.ACCENT`), orange by default.
+
+## Set up a device
+
+1. Install the APK.
+2. To let other devices control this one: Settings > Accessibility > *Joint Remote: let my devices control this one*.
+3. On the device doing the controlling, open Joint Remote, tap the device, type the 6-digit code it shows.
+   For the TV, a second code appears for the TV remote (6 letters/digits).
+
+Only paired devices can send commands: every request is signed with a secret the two devices agreed on when pairing.
+
+## Build
+
+JDK 17+, Android SDK (platform 35). Modules: `app` (phone, tablet, TV), `wear` (Wear OS 3+), `wear-legacy` (Wear OS 2). The release signing key goes in `local.properties` (git-ignored), the same
+`release.storeFile` / `storePassword` / `keyAlias` / `keyPassword` as Joint Launcher.
+
+```
+./gradlew testReleaseUnitTest assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Optional in `local.properties`: `hidden.hosts=` a comma-separated list of addresses to leave out of the device list.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="200" viewBox="0 0 560 200">
+  <!-- preview of app/src/main/res/drawable/icon.xml (left) and banner.xml (right) -->
+  <g transform="translate(10,46)">
+    <path fill="#DCDDE0" fill-rule="evenodd" d="M46,16h16a10,10 0,0 1,10 10v56a10,10 0,0 1,-10 10h-16a10,10 0,0 1,-10 -10v-56a10,10 0,0 1,10 -10zM40,40a14,14 0,1 0,28 0a14,14 0,1 0,-28 0z"/>
+        <path fill="#E8650A" d="M50,33l11,7l-11,7z"/>
+    <path fill="#8C8E94" d="M43,64a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM57,64a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM43,76a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM57,76a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z"/>
+  </g>
+  <g transform="translate(140,10)">
+    <g transform="translate(73.6,3.6) scale(1.6)">
+      <path fill="#DCDDE0" fill-rule="evenodd" d="M46,16h16a10,10 0,0 1,10 10v56a10,10 0,0 1,-10 10h-16a10,10 0,0 1,-10 -10v-56a10,10 0,0 1,10 -10zM40,40a14,14 0,1 0,28 0a14,14 0,1 0,-28 0z"/>
+            <path fill="#E8650A" d="M50,33l11,7l-11,7z"/>
+      <path fill="#8C8E94" d="M43,64a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM57,64a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM43,76a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM57,76a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z"/>
+    </g>
+  </g>
+</svg>

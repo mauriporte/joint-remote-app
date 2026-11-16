@@ -1,0 +1,10 @@
+# build output
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+
+# machine-specific / secrets
+local.properties
+.claude/settings.local.json
