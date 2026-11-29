@@ -10,6 +10,9 @@ TV, plus a Wear OS watch app, that lets each device control the others.
   with a notification to open it (on the TV, an on-screen message; *Paste & open on the TV* opens it there).
 - **Files:** *Send a file with Blip* hands the files to Blip's own share screen.
 - **Order:** hold a device and drag it to rearrange the list; the widget and the watch follow it.
+- **Music:** on every remote, *Open Flux Music* / *Open projectM* (over whatever is playing, as an overlay, where the app allows it), plus projectM's previous / lock / next visual.
+- **Music sharing:** while something plays, the device's output levels and wave go out on UDP 47777 (FXM1 / FXW1) for Flux Music and projectM visualizers on the LAN. Needs `adb shell pm grant com.mau.remote android.permission.RECORD_AUDIO`.
+- **Global Player API:** a ContentProvider (`content://com.mau.remote.now/devices`, signature-protected) that Joint Launcher's widget uses to show and control what plays on every paired device.
 - **Accent:** the OK ring follows the accent colour Joint Launcher broadcasts (`com.mau.remote.ACCENT`), orange by default.
 
 ## Set up a device

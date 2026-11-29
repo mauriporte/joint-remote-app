@@ -61,10 +61,12 @@ class Receiver : AccessibilityService() {
             }
         }.start()
         announce()
+        Music.start(this) // the music sharing for Flux Music / projectM lives here: this service is always running
     }
 
     override fun onDestroy() {
         running = null
+        Music.stop()
         runCatching { server?.close() }
         nsd?.let { runCatching { getSystemService(NsdManager::class.java).unregisterService(it) } }
         hideOverlay()
@@ -166,7 +168,10 @@ class Receiver : AccessibilityService() {
         "key" -> key(j.getString("key"))
         "text" -> text(j.getString("text"))
         "link" -> link(j.getString("url"), from.name)
-        "now" -> runCatching { 200 to NowPlaying.json(this) }.getOrElse { 503 to err(it.message ?: "can't read what's playing") }
+        "vis" -> j.getString("vis").let { w -> if (w in ProjectM.WORDS) { ProjectM.vis(this, w); ok() } else 400 to err("unknown visualizer action") }
+        "launch" -> { android.util.Log.i("JointRemote", "launch ${j.optString("app")} asked by ${from.name}"); Apps.launch(this, j.getString("app")) }
+        // still answers when the media can't be read (notification access off): the device stays in the Global Player
+        "now" -> 200 to ProjectM.nowFields(this, runCatching { NowPlaying.json(this) }.getOrElse { JSONObject().put("state", "none").put("error", it.message) })
         else -> 400 to err("unknown command")
     }
 
@@ -174,7 +179,10 @@ class Receiver : AccessibilityService() {
         val audio = getSystemService(AudioManager::class.java)
         // the session "now" reports, through its own controls; Android's media key only if we can't see the sessions
         fun media(code: Int) {
-            val name = when (code) { KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "play_pause"; KeyEvent.KEYCODE_MEDIA_NEXT -> "next"; else -> "previous" }
+            val name = when (code) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "play_pause"; KeyEvent.KEYCODE_MEDIA_NEXT -> "next"; KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"; KeyEvent.KEYCODE_MEDIA_STOP -> "stop"; else -> "previous"
+            }
             if (!NowPlaying.press(this, name)) { audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)) }
         }
         val global = mapOf("back" to GLOBAL_ACTION_BACK, "home" to GLOBAL_ACTION_HOME, "recents" to GLOBAL_ACTION_RECENTS, "notifications" to GLOBAL_ACTION_NOTIFICATIONS)
@@ -190,6 +198,9 @@ class Receiver : AccessibilityService() {
             "play_pause" -> media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             "next" -> media(KeyEvent.KEYCODE_MEDIA_NEXT)
             "previous" -> media(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "play" -> media(KeyEvent.KEYCODE_MEDIA_PLAY)
+            "pause" -> media(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            "stop" -> media(KeyEvent.KEYCODE_MEDIA_STOP)
             else -> return 501 to err("this device can't press $k")
         }
         return ok()

@@ -165,6 +165,7 @@ class MainActivity : Activity() {
                     addView(label(p?.name ?: f!!.name, 12f).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(SIDE), -2))
                     note?.let { addView(label(it, 11f).apply { setTextColor(GREY); gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(SIDE), -2)) }
                     if (unfolded) links(p!!).forEach { addView(it) }
+                    if (unfolded) music(p!!, 36).chunked(2).forEach { two -> addView(row(*two.toTypedArray())) }
                 }
                 // the device buttons go to the screen's top corners: the last remote mirrors, its column on the right
                 val last = index % 2 == 1 // the second of a row mirrors
@@ -250,6 +251,7 @@ class MainActivity : Activity() {
             addView(round(R.drawable.ic_send, "Send text") { sendText() })
         }
         this += row(*links(p).toTypedArray())
+        this += row(*music(p, 52).toTypedArray())
     }
 
     /**
@@ -286,6 +288,21 @@ class MainActivity : Activity() {
             filesFor = p
             startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PICK)
         })
+    }
+
+    /**
+     * The music row: open Flux Music / projectM there, and projectM's previous / lock / next.
+     * Every device gets the open buttons; one without the app answers "not installed here".
+     */
+    private fun music(p: Peer, size: Int = 64) = buildList<View> {
+        val es = java.util.Locale.getDefault().language == "es" // shortcut: follows the device language, no picker yet
+        fun b(icon: Int, en: String, esp: String, send: () -> Unit) = add(round(icon, if (es) esp else en, size) { background(if (es) esp else en) { send() } })
+        b(R.drawable.ic_flux, "Open Flux Music", "Abrir Flux Music") { Client.launch(this@MainActivity, p, "flux_music") }
+        b(R.drawable.ic_projectm, "Open projectM", "Abrir projectM") { Client.launch(this@MainActivity, p, "projectm") }
+        // projectM now runs on every device (computers, tablet, phones; the TV soon)
+        b(R.drawable.ic_vis_prev, "Previous visual", "Visual anterior") { Client.vis(this@MainActivity, p, "prev") }
+        b(R.drawable.ic_vis_lock, "Lock or unlock the visual", "Bloquear o desbloquear el visual") { Client.vis(this@MainActivity, p, "lock") }
+        b(R.drawable.ic_vis_next, "Next visual", "Siguiente visual") { Client.vis(this@MainActivity, p, "next") }
     }
 
     /** Side by side there's no room for a text box: the keyboard button asks for the text instead. */
@@ -396,7 +413,8 @@ class MainActivity : Activity() {
     private fun round(icon: Int, desc: String, size: Int = 64, fill: Int = SURFACE, onClick: () -> Unit) = ImageButton(this).apply {
         setImageResource(icon); contentDescription = desc; tooltipText = desc; scaleType = ImageView.ScaleType.CENTER
         background = ripple(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(fill) })
-        layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)).apply { setMargins(dp(10), dp(6), dp(10), dp(6)) }
+        val gap = if (size < 64) 6 else 10 // smaller buttons sit closer, so a music row fits a phone's width
+        layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)).apply { setMargins(dp(gap), dp(6), dp(gap), dp(6)) }
         setOnClickListener { onClick() }
     }
 

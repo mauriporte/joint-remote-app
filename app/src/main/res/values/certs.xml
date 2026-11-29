@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SHA-256 of the signing certificates allowed to use the Global Player API (public fingerprints, not secrets) -->
+    <string-array name="player_known_certs">
+        <item>ad1d07e263116ff42bbf7c2b868191275100ce9422b5e001b15f9f3d15aa2753</item> <!-- release key -->
+        <item>e8bad9a18e9d05a6c6f4993e94754f8d46f3aa4a2ed8dab2f2857c0ca561e809</item> <!-- debug key -->
+    </string-array>
+</resources>

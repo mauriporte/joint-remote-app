@@ -17,6 +17,7 @@ object Client {
         val c = URL("http://$host:${Receiver.PORT}$path").openConnection() as HttpURLConnection
         c.connectTimeout = 3000; c.readTimeout = 8000; c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Connection", "close") // no reused socket, so Android's HTTP stack never silently resends a command
         headers.forEach(c::setRequestProperty)
         c.outputStream.use { it.write(body.toByteArray()) }
         val ok = c.responseCode in 200..299
@@ -35,17 +36,23 @@ object Client {
         return Peer(j.getString("id"), j.getString("name"), j.getString("kind"), Auth.unb64(j.getString("secret")), f.host).also { Me.save(c, it) }
     }
 
-    fun send(c: Context, p: Peer, cmd: JSONObject) {
+    fun send(c: Context, p: Peer, cmd: JSONObject): JSONObject {
         val body = cmd.toString()
         val time = System.currentTimeMillis()
         val nonce = Auth.b64(Auth.random(12))
-        post(p.host, "/cmd", body, mapOf("X-Id" to Me.id(c), "X-Time" to "$time", "X-Nonce" to nonce,
+        return post(p.host, "/cmd", body, mapOf("X-Id" to Me.id(c), "X-Time" to "$time", "X-Nonce" to nonce,
             "X-Sig" to Auth.sign(p.secret, "POST", "/cmd", time, nonce, body)))
     }
 
     fun key(c: Context, p: Peer, key: String) = send(c, p, JSONObject().put("type", "key").put("key", key))
     fun text(c: Context, p: Peer, text: String) = send(c, p, JSONObject().put("type", "text").put("text", text))
     fun link(c: Context, p: Peer, url: String) = send(c, p, JSONObject().put("type", "link").put("url", url))
+    /** projectM on a computer: [what] is next, prev or lock (lock toggles); the desktop app relays it to projectM. */
+    /** What's playing there: {"state", "title", …, "projectm": {"locked", "preset"} | false} (see [NowPlaying.json]). */
+    fun now(c: Context, p: Peer) = send(c, p, JSONObject().put("type", "now"))
+    /** Opens an app there: [app] is flux_music or projectm (both single-instance, so twice is harmless). */
+    fun launch(c: Context, p: Peer, app: String) = send(c, p, JSONObject().put("type", "launch").put("app", app))
+    fun vis(c: Context, p: Peer, what: String) = send(c, p, JSONObject().put("type", "vis").put("vis", what))
 }
 
 /**

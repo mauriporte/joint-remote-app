@@ -26,7 +26,10 @@ object NowPlaying {
         val sessions = runCatching {
             c.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(c, NowListener::class.java))
         }.getOrElse { error("notification access is off for Joint Remote: adb shell cmd notification allow_listener com.mau.remote/com.mau.remote.NowListener") }
-        return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: sessions.firstOrNull()
+        // an app with an idle session (Telegram's: state NONE) isn't a player; nor is a stopped one with nothing loaded
+        val real = sessions.filter { val st = it.playbackState?.state
+            st != null && st != PlaybackState.STATE_NONE && !(st == PlaybackState.STATE_STOPPED && it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrEmpty()) }
+        return real.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: real.firstOrNull()
     }
 
     /**
@@ -38,6 +41,9 @@ object NowPlaying {
         val t = s.transportControls
         when (key) {
             "play_pause" -> if (s.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
+            "play" -> t.play()
+            "pause" -> t.pause()
+            "stop" -> t.stop()
             "next" -> t.skipToNext()
             "previous" -> t.skipToPrevious()
             else -> return false
@@ -60,6 +66,7 @@ object NowPlaying {
         val updatedAt = st?.lastPositionUpdateTime?.takeIf { it > 0 }?.let { System.currentTimeMillis() - (SystemClock.elapsedRealtime() - it) }
         return JSONObject()
             .put("app", s.packageName)
+            .put("appLabel", runCatching { c.packageManager.getApplicationInfo(s.packageName, 0).loadLabel(c.packageManager).toString() }.getOrNull() ?: JSONObject.NULL)
             .put("title", md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE))
             .put("artist", md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE))
             .put("state", state)

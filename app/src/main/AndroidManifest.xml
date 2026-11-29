@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- the music sharing (see Music): the system Visualizer on the output mix; granted once over adb -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- only takes effect if granted over adb; used solely to restart our own receiver after updates -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.VIBRATE" /> <!-- a tick when a widget button is pressed -->
@@ -12,11 +15,28 @@
 
     <queries>
         <package android:name="net.blip.android" /> <!-- files go through Blip -->
+        <intent> <!-- the players' names for the Global Player (appLabel) -->
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.mau.flux.tablet.music" /> <!-- the launch buttons (see Apps) -->
+        <package android:name="com.mau.flux.phone.music" />
+        <package android:name="com.mau.flux.tv.music" />
+        <package android:name="com.mau.flux.tablet.projectm" />
+        <package android:name="com.mau.flux.phone.projectm" />
+        <package android:name="com.mau.flux.tv.projectm" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
     </queries>
+
+    <!-- same key, or (Android 12+) either of our two keys: a debug-signed Joint Remote still serves a release-signed launcher -->
+    <permission android:name="com.mau.remote.permission.PLAYER" android:protectionLevel="signature|knownSigner"
+        android:knownCerts="@array/player_known_certs" tools:targetApi="31"
+        android:label="Control what plays on your Joint Remote devices" />
+    <!-- held by us too: the launchers' NOW_CHANGED receivers require the sender to have it -->
+    <uses-permission android:name="com.mau.remote.permission.PLAYER" />
 
     <application
         android:label="Joint Remote"
@@ -53,6 +73,10 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
+
+        <!-- the Global Player's local API for Joint Launcher's widget (see Player); same signing key only -->
+        <provider android:name=".Player" android:authorities="com.mau.remote.now" android:exported="true"
+            android:permission="com.mau.remote.permission.PLAYER" />
 
         <!-- Joint Launcher on this device sends its accent here (see Accent) -->
         <receiver android:name=".Accent$Receiver" android:exported="true">
