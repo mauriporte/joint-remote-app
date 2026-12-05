@@ -40,8 +40,46 @@ class Player : ContentProvider() {
                 .fold({ Bundle().apply { putBoolean("ok", true) } }, { e -> Bundle().apply { putBoolean("ok", false); putString("error", e.message ?: e.toString()) } })
             "watch" -> { caller?.let { setWatchers(c, watchers(c) + it) }; Poller.start(c.applicationContext); Bundle().apply { putBoolean("ok", true) } }
             "unwatch" -> { caller?.let { setWatchers(c, watchers(c) - it) }; Bundle().apply { putBoolean("ok", true) } }
+            in SPEAKER -> speaker(c, method, arg, extras)
             else -> throw IllegalArgumentException("unknown method $method")
         }
+    }
+
+    /** Luna PTT (frozen contract, ptt-joint-remote-interface.md): every answer has ok, error (if not ok) and reaction. */
+    private fun speaker(c: Context, method: String, arg: String?, x: Bundle?): Bundle {
+        val out = Bundle().apply { putBoolean("reaction", Ha.reaction(c)) }
+        fun fail(e: String) = out.apply { putBoolean("ok", false); putString("error", e) }
+        val origin = x?.getString("origin")
+        when (method) {
+            "audio_url" -> {
+                val url = x?.getString("url") ?: return fail("no url")
+                if (Uri.parse(url).scheme !in setOf("http", "https")) return fail("absolute http(s) URL only")
+                val kind = x?.getString("kind") ?: "answer"
+                if (kind !in setOf("answer", "music")) return fail("unknown kind $kind")
+                val headers = x?.getBundle("headers")?.let { b -> b.keySet().mapNotNull { k -> b.getString(k)?.let { k to it } }.toMap() }
+                Speaker.play(c, Uri.parse(url), kind, origin, headers)
+            }
+            "audio_clip" -> {
+                val id = x?.getString("id") ?: return fail("no id")
+                val m = Clips.manifest(c) ?: return fail(if (Ha.base(c) == null) "HA address unknown" else "clips not downloaded yet")
+                if (Clips.pick(m, id, "en") == null) return fail("unknown clip")
+                Speaker.play(c, Clips.source(c, id, x?.getString("lang") ?: Ha.lang()) ?: return fail("clip not cached"), "clip", origin)
+            }
+            "reaction" -> {
+                // x, y, w, h (screen px): show it there (a launcher's empty area beside its button); without them, bottom centre
+                val r = x?.takeIf { it.containsKey("x") && it.containsKey("y") && it.containsKey("w") && it.containsKey("h") }
+                    ?.let { android.graphics.Rect(it.getInt("x"), it.getInt("y"), it.getInt("x") + it.getInt("w"), it.getInt("y") + it.getInt("h")) }
+                    ?.takeIf { it.width() > 0 && it.height() > 0 }
+                if (arg != "off") Receiver.running?.reaction?.apply {
+                    place = r
+                    from = x?.takeIf { r != null && it.containsKey("from_x") && it.containsKey("from_y") }?.let { android.graphics.Point(it.getInt("from_x"), it.getInt("from_y")) }
+                }
+                runCatching { Ha.react(arg ?: "off") }.onFailure { return fail(it.message ?: "bad state") }
+            }
+            "stop" -> Speaker.stop(c)
+            "is_speaking" -> out.putBoolean("speaking", Speaker.playing)
+        }
+        return out.apply { putBoolean("ok", true) }
     }
 
     override fun getType(uri: Uri): String? = null
@@ -53,6 +91,7 @@ class Player : ContentProvider() {
         const val PERMISSION = "com.mau.remote.permission.PLAYER"
         const val CHANGED = "com.mau.remote.NOW_CHANGED"
         val COLUMNS = arrayOf("id", "name", "kind", "state", "title", "artist", "app", "position", "duration", "updated_at", "art", "projectm", "vis_locked", "vis_preset", "has_flux_music", "has_projectm", "app_label", "vis_follow")
+        private val SPEAKER = setOf("audio_url", "audio_clip", "reaction", "stop", "is_speaking")
         private val MEDIA = setOf("play", "pause", "play_pause", "next", "previous", "stop", "volume_up", "volume_down", "mute")
         private val LAUNCH = mapOf("launch_flux_music" to "flux_music", "launch_projectm" to "projectm")
         private val VIS = mapOf("vis_next" to "next", "vis_prev" to "prev", "vis_lock" to "lock", "vis_follow" to "follow",

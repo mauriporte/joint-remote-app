@@ -63,6 +63,7 @@ class MainActivity : Activity() {
         else if (Receiver.running == null && checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED) root += pill(R.drawable.ic_phone, "Receiving stopped after an update: switch Joint Remote off and on") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        if (sharedLink == null && receiving()) root += pill(R.drawable.ic_phone, if (es()) "Luna y Home Assistant" else "Luna and Home Assistant") { lunaSettings() }
         // the remotes: stacked when the screen is upright; turned, two side by side per row, a screen-high row each
         devices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         val strip = if (landscape()) ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; addView(devices) }
@@ -377,6 +378,33 @@ class MainActivity : Activity() {
         else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(uris))
         startActivity(send.setType(contentResolver.getType(uris[0]) ?: "*/*").setPackage(BLIP).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         filesFor?.let { status.text = "In Blip, pick ${it.name}" }
+    }
+
+    // ---- Luna and Home Assistant: the reaction setting and pairing with HA's art_player (see Ha) ----
+
+    private fun es() = java.util.Locale.getDefault().language == "es"
+
+    private fun lunaSettings() {
+        val box = column().apply { setPadding(dp(24), dp(8), dp(24), 0) }
+        box += android.widget.Switch(this).apply {
+            text = if (es()) "Reacción visual en este dispositivo" else "Visual reaction on this device"
+            isChecked = Ha.reaction(this@MainActivity); setOnCheckedChangeListener { _, on -> Ha.setReaction(this@MainActivity, on) }
+        }
+        box += TextView(this).apply {
+            setPadding(0, dp(16), 0, 0)
+            // the token is never shown: Home Assistant gets it through /ha/pair after an Allow on this screen
+            text = (if (Ha.armed(this@MainActivity)) (if (es()) "Listo para emparejar: añade este dispositivo en A.R.T. Player y pulsa Permitir aquí." else "Ready to pair: add this device in A.R.T. Player, then tap Allow here.")
+                else (if (es()) "Emparejado con Home Assistant." else "Paired with Home Assistant.")) +
+                "\n\n" + (Ha.base(this@MainActivity)?.let { (if (es()) "Home Assistant conectado: " else "Home Assistant connected: ") + it }
+                    ?: if (es()) "Home Assistant todavía no se ha conectado." else "Home Assistant hasn't connected yet.")
+        }
+        AlertDialog.Builder(this).setTitle(if (es()) "Luna y Home Assistant" else "Luna and Home Assistant").setView(box)
+            .setPositiveButton(if (es()) "Emparejar de nuevo" else "Pair again") { _, _ ->
+                Ha.setArmed(this, true)
+                toast(if (es()) "Home Assistant puede emparejarse de nuevo" else "Home Assistant can pair again")
+            }
+            .setNegativeButton(if (es()) "Cerrar" else "Close", null)
+            .showFullScreen()
     }
 
     // ---- small helpers ----

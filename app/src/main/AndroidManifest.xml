@@ -29,6 +29,9 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <intent> <!-- the launchers and phone-sw3 that stop recording while Luna speaks (see Speaker) -->
+            <action android:name="com.mau.remote.SPEAKING" />
+        </intent>
     </queries>
 
     <!-- same key, or (Android 12+) either of our two keys: a debug-signed Joint Remote still serves a release-signed launcher -->
@@ -81,6 +84,10 @@
         <!-- Joint Launcher on this device sends its accent here (see Accent) -->
         <receiver android:name=".Accent$Receiver" android:exported="true">
             <intent-filter><action android:name="com.mau.remote.ACCENT" /></intent-filter>
+        </receiver>
+        <!-- upkeep over adb only (see Admin): DUMP is held by the adb shell, not by apps -->
+        <receiver android:name=".Admin" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter><action android:name="com.mau.remote.FORGET" /></intent-filter>
         </receiver>
         <receiver android:name=".Restorer" android:exported="false">
             <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>

@@ -40,6 +40,7 @@ import java.net.Socket
  *   POST /pair/start   shows a 6-digit code on this screen
  *   POST /pair/finish  {id, name, kind, code} → {id, name, kind, secret}; the code works once, for a minute, 3 tries
  *   POST /cmd          signed (see Auth): {type: key, key} | {type: text, text} | {type: link, url, from} | {type: now} → what's playing
+ *   /ha/…              Home Assistant's art_player, with its own Bearer token (see Ha)
  */
 class Receiver : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
@@ -47,12 +48,14 @@ class Receiver : AccessibilityService() {
     private var server: ServerSocket? = null
     private var nsd: NsdManager.RegistrationListener? = null
     private var overlay: TextView? = null
+    var reaction: Reaction? = null; private set // Luna's visual reaction (see Reaction)
     @Volatile private var code: String? = null
     @Volatile private var codeUntil = 0L
     @Volatile private var tries = 0
 
     override fun onServiceConnected() {
         running = this
+        reaction = Reaction(this)
         val s = ServerSocket(PORT).also { server = it }
         Thread {
             while (!s.isClosed) {
@@ -62,10 +65,13 @@ class Receiver : AccessibilityService() {
         }.start()
         announce()
         Music.start(this) // the music sharing for Flux Music / projectM lives here: this service is always running
+        Clips.refresh(this, force = true) // Luna's stored recordings and reaction videos, if HA's address is known
+        Ha.discover(this) // else find HA on the network, then download them
     }
 
     override fun onDestroy() {
         running = null
+        reaction?.remove(); reaction = null
         Music.stop()
         runCatching { server?.close() }
         nsd?.let { runCatching { getSystemService(NsdManager::class.java).unregisterService(it) } }
@@ -107,6 +113,7 @@ class Receiver : AccessibilityService() {
         val body = CharArray(length).also { var n = 0; while (n < length) { val r = input.read(it, n, length - n); if (r < 0) break; n += r } }.concatToString()
         val from = (c.inetAddress as? java.net.Inet4Address)?.hostAddress.orEmpty() // where the sender is, to answer it later
         val (status, answer) = runCatching {
+            if (path.startsWith("/ha/")) return@runCatching Ha.handle(this, method, path.substringBefore('?'), headers, body, c.inetAddress) // HA's own token, never /cmd
             if (method != "POST") return@runCatching 405 to err("POST only")
             when (path) {
                 "/pair/start" -> pairStart()
@@ -258,6 +265,41 @@ class Receiver : AccessibilityService() {
         getSystemService(WindowManager::class.java).addView(v, lp)
         overlay = v
         main.postDelayed({ if (overlay === v) removeOverlay() }, ms)
+    }
+
+    /** Allow / Deny over whatever is on screen (Home Assistant pairing): true, false, or null after [ms]. Blocks: never on the main thread. */
+    fun confirm(question: String, allow: String, deny: String, ms: Long): Boolean? {
+        val done = java.util.concurrent.CountDownLatch(1)
+        val yes = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        var box: android.view.View? = null
+        main.post {
+            val wm = getSystemService(WindowManager::class.java)
+            fun close(ok: Boolean) { yes.set(ok); box?.let { runCatching { wm.removeView(it) } }; box = null; done.countDown() }
+            fun button(t: String, fill: Int, ok: Boolean) = android.widget.Button(this).apply {
+                text = t; setTextColor(0xFFFFFFFF.toInt()); textSize = 18f
+                background = android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = 40f }
+                setOnClickListener { close(ok) }
+            }
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            val v = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad)
+                background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF0202020.toInt()); cornerRadius = 48f }
+                addView(TextView(this@Receiver).apply { text = question; textSize = 20f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER })
+                addView(android.widget.LinearLayout(this@Receiver).apply {
+                    gravity = Gravity.CENTER; setPadding(0, pad, 0, 0)
+                    addView(button(deny, 0xFF3A3A3C.toInt(), false), android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad / 2 })
+                    addView(button(allow, Accent.color(this@Receiver), true), android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = pad / 2 })
+                })
+            }
+            val lp = WindowManager.LayoutParams(
+                (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.9).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.CENTER }
+            runCatching { wm.addView(v, lp); box = v }.onFailure { done.countDown() }
+            main.postDelayed({ if (box === v) { box?.let { runCatching { wm.removeView(it) } }; box = null; done.countDown() } }, ms) // timeout: null
+        }
+        done.await(ms + 2_000, java.util.concurrent.TimeUnit.MILLISECONDS)
+        return yes.get()
     }
 
     private fun hideOverlay() = main.post(::removeOverlay)

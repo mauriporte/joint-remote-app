@@ -13,6 +13,7 @@ TV, plus a Wear OS watch app, that lets each device control the others.
 - **Music:** on every remote, *Open Flux Music* / *Open projectM* (over whatever is playing, as an overlay, where the app allows it), plus projectM's previous / lock / next visual.
 - **Music sharing:** while something plays, the device's output levels and wave go out on UDP 47777 (FXM1 / FXW1) for Flux Music and projectM visualizers on the LAN. Needs `adb shell pm grant com.mau.remote android.permission.RECORD_AUDIO`.
 - **Global Player API:** a ContentProvider (`content://com.mau.remote.now/devices`, signature-protected) that Joint Launcher's widget uses to show and control what plays on every paired device.
+- **Voice assistant playback (Home Assistant):** a Home Assistant integration can play spoken answers and stored clips in the background (`/ha/…` on the device's port, with its own Bearer token per device), show a transparent "thinking / answering" reaction video over the screen, and set the media volume. To pair, Home Assistant sends `POST /ha/pair` and the device asks *Allow / Deny* on its screen; the token is never shown. Settings > *Luna and Home Assistant* holds the reaction switch and *Pair again*.
 - **Accent:** the OK ring follows the accent colour Joint Launcher broadcasts (`com.mau.remote.ACCENT`), orange by default.
 
 ## Set up a device
