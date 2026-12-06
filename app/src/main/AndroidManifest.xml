@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- only takes effect if granted over adb; used solely to restart our own receiver after updates -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <!-- the Restorer after a restart -->
     <uses-permission android:name="android.permission.VIBRATE" /> <!-- a tick when a widget button is pressed -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- "Link from …, copied" -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -90,7 +91,7 @@
             <intent-filter><action android:name="com.mau.remote.FORGET" /></intent-filter>
         </receiver>
         <receiver android:name=".Restorer" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
 
         <!-- the home-screen remote (Joint Launcher's slide-out drawers host two) -->

@@ -21,7 +21,11 @@ import java.util.concurrent.TimeUnit
  * broadcasts while the screen is on. Signature permission only: the pairing secrets never leave Joint Remote.
  */
 class Player : ContentProvider() {
-    override fun onCreate(): Boolean { if (watchers(context!!).isNotEmpty()) Poller.start(context!!.applicationContext); return true }
+    override fun onCreate(): Boolean {
+        if (watchers(context!!).isNotEmpty()) Poller.start(context!!.applicationContext)
+        Restorer.later(context!!) // every process start: rebinds the service if HyperOS killed it and left it "crashed"
+        return true
+    }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
         val m = MatrixCursor(COLUMNS)

@@ -320,14 +320,17 @@ class Receiver : AccessibilityService() {
          */
         fun restore(c: android.content.Context) { // blocks about a second: call it off the main thread
             if (running != null || c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return
-            val me = android.content.ComponentName(c, Receiver::class.java).flattenToString()
+            val me = android.content.ComponentName(c, Receiver::class.java)
             val cr = c.contentResolver
             fun list() = android.provider.Settings.Secure.getString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':').filter { it.isNotEmpty() }
-            if (me !in list()) return // switched off by hand: leave it off
-            runCatching { android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (list() - me).joinToString(":")) }
+            // the setting may hold the short form (com.mau.remote/.Receiver): compare components, not strings
+            fun others() = list().filter { android.content.ComponentName.unflattenFromString(it) != me }
+            if (others().size == list().size) return // switched off by hand: leave it off
+            runCatching { android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others().joinToString(":")) }
             // blocking on purpose: a delayed post could die with the process (it did on the tablet) and leave it switched off
             Thread.sleep(800)
-            runCatching { android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, ((list() - me) + me).joinToString(":")) }
+            runCatching { android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others() + me.flattenToShortString()).joinToString(":")) }
+            Log.i("JointRemote", "restore: accessibility service switched off and on again")
         }
     }
 }

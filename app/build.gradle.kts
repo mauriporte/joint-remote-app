@@ -15,8 +15,8 @@ android {
         applicationId = "com.mau.remote" // one APK for the phone, the tablet and the TV
         minSdk = 26
         targetSdk = 35
-        versionCode = 61
-        versionName = "0.61"
+        versionCode = 62
+        versionName = "0.62"
         // peers paired through a relay that nothing can control (the iPhone web app), left out of every device list; comma-separated, kept out of git
         buildConfigField("String", "HIDDEN_HOSTS", "\"${local.getProperty("hidden.hosts").orEmpty()}\"")
     }
