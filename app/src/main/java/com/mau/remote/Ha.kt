@@ -10,7 +10,8 @@ import java.security.MessageDigest
 /**
  * Home Assistant's art_player integration drives this device on the Receiver's port, under /ha/ (PTT plan, section 6):
  * a Bearer token per device, made here and shown in Settings, good only for /ha/… (never /cmd: it can play sound and
- * read this state, nothing else). Also this device's reaction setting, which HA mirrors as a switch.
+ * read this state, plus the ring's few keys in KEYS, nothing else). Also this device's reaction setting, which HA mirrors as a switch.
+ *   POST /ha/key {key}  (one of KEYS, through the accessibility service)
  *   POST /ha/play {url}  /ha/clip {id, lang?}  /ha/stop  /ha/volume {level 0–1}  /ha/reaction {on}  /ha/react {state}
  *   GET  /ha/state → {playing, volume, reaction, url?, clips_version?}   /ha/clips → {version, ids}
  * The optional header X-HA-Base (http://<ha>:8123) tells us where HA is, for the clips.
@@ -73,6 +74,8 @@ object Ha {
     /** What the overlay shows (see Reaction): HA's /ha/react, the launchers' "reaction" call, and every answer while it plays. */
     @Volatile var reactionState = "off"; private set
     val STATES = setOf("thinking", "answering", "off")
+    /** The Bluetooth ring's keys: navigation, volume and play/pause only; no Home, text, links or apps. */
+    val KEYS = setOf("up", "down", "left", "right", "center", "back", "volume_up", "volume_down", "play_pause")
     fun react(state: String) { require(state in STATES) { "unknown reaction $state" }; reactionState = state; Receiver.running?.reaction?.show(state) }
 
     /** Constant-time "Bearer <token>" check. */
@@ -150,6 +153,10 @@ object Ha {
                     else -> Clips.source(c, id, j.optString("lang").ifEmpty { lang() })
                         ?.let { Speaker.play(c, it, "clip", null); ok() } ?: (503 to err("clip not cached and HA address unknown"))
                 }
+            }
+            "POST /ha/key" -> j.getString("key").let { k ->
+                if (k !in KEYS) 400 to err("key must be one of ${KEYS.joinToString()}")
+                else Receiver.running?.key(k) ?: (503 to err("accessibility service off"))
             }
             "POST /ha/stop" -> { Speaker.stop(c); ok() }
             "POST /ha/volume" -> { Speaker.setVolume(c, j.getDouble("level")); ok() }

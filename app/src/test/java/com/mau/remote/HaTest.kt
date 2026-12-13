@@ -41,6 +41,11 @@ class HaTest {
         assertTrue(runCatching { Ha.react("listening") }.isFailure)
         Ha.react("off")
     }
+
+    @Test fun ringKeysOnly() {
+        assertEquals(9, Ha.KEYS.size)
+        listOf("home", "recents", "notifications", "next", "mute").forEach { assertTrue(it !in Ha.KEYS) }
+    }
 }
 
 class ReactionTest {

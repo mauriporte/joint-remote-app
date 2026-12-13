@@ -14,6 +14,8 @@ TV, plus a Wear OS watch app, that lets each device control the others.
 - **Music sharing:** while something plays, the device's output levels and wave go out on UDP 47777 (FXM1 / FXW1) for Flux Music and projectM visualizers on the LAN. Needs `adb shell pm grant com.mau.remote android.permission.RECORD_AUDIO`.
 - **Global Player API:** a ContentProvider (`content://com.mau.remote.now/devices`, signature-protected) that Joint Launcher's widget uses to show and control what plays on every paired device.
 - **Voice assistant playback (Home Assistant):** a Home Assistant integration can play spoken answers and stored clips in the background (`/ha/…` on the device's port, with its own Bearer token per device), show a transparent "thinking / answering" reaction video over the screen, and set the media volume. To pair, Home Assistant sends `POST /ha/pair` and the device asks *Allow / Deny* on its screen; the token is never shown. Settings > *Luna and Home Assistant* holds the reaction switch and *Pair again*.
+- **Ring keys (Home Assistant):** with the same token, `POST /ha/key {"key": …}` presses up, down, left, right, center, back, volume_up, volume_down or play_pause (for a Bluetooth ring routed through Home Assistant); nothing else.
+- **HyperOS:** `automate/` has an Automate flow that keeps Joint Remote's autostart and background-start app-ops on allow (HyperOS resets them after every install).
 - **Accent:** the OK ring follows the accent colour Joint Launcher broadcasts (`com.mau.remote.ACCENT`), orange by default.
 
 ## Set up a device
