@@ -6,7 +6,8 @@ plugins {
 }
 
 // same signing key as the phone app: the Wear Data Layer only connects apps with the same package and signature
-val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+// the JR_LOCAL_PROPERTIES environment variable can point at a local.properties kept outside the checkout (missing file = unsigned build)
+val local = Properties().apply { (System.getenv("JR_LOCAL_PROPERTIES")?.let { File(it) } ?: rootProject.file("local.properties")).takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "com.mau.remote.wear"

@@ -7,7 +7,8 @@ plugins {
 
 // The watch remote for Android Wear 1.x watches (the Sony SmartWatch 3, Android 6.0): the same screens as wear/, from
 // the same sources, without the tile, which needs Wear OS. Same package and signing key as the phone app (Data Layer).
-val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+// the JR_LOCAL_PROPERTIES environment variable can point at a local.properties kept outside the checkout (missing file = unsigned build)
+val local = Properties().apply { (System.getenv("JR_LOCAL_PROPERTIES")?.let { File(it) } ?: rootProject.file("local.properties")).takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "com.mau.remote.wear"

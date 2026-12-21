@@ -6,7 +6,8 @@ plugins {
 }
 
 // machine-specific settings, never committed: the release signing key (the same one as Joint Launcher, see README)
-val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+// the JR_LOCAL_PROPERTIES environment variable can point at a local.properties kept outside the checkout (missing file = unsigned build)
+val local = Properties().apply { (System.getenv("JR_LOCAL_PROPERTIES")?.let { File(it) } ?: rootProject.file("local.properties")).takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "com.mau.remote"
