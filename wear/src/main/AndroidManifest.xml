@@ -11,6 +11,7 @@
         <!-- works only with the phone app: the phone presses the keys -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
 
+        <!-- exported: launcher entry on the watch (MAIN/LAUNCHER) -->
         <activity android:name=".WearActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,6 +23,7 @@
         <activity android:name=".RemoteActivity" android:exported="false" />
 
         <!-- the remote tile: D-pad, OK, Back, Home and volume -->
+        <!-- exported: permission-bound, BIND_TILE_PROVIDER (only the system tile host can bind) -->
         <service android:name=".RemoteTile" android:exported="true" android:label="Joint Remote"
             android:icon="@drawable/icon"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">

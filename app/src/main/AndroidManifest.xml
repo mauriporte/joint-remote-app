@@ -49,6 +49,7 @@
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
+        <!-- exported: launcher entry (MAIN/LAUNCHER) and the Share target (SEND text/plain) -->
         <activity android:name=".MainActivity" android:exported="true" android:theme="@style/Remote">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -79,14 +80,17 @@
         </service>
 
         <!-- the Global Player's local API for Joint Launcher's widget (see Player); same signing key only -->
+        <!-- exported: signature-bound, only apps holding com.mau.remote.permission.PLAYER (our own signing key) can read it -->
         <provider android:name=".Player" android:authorities="com.mau.remote.now" android:exported="true"
             android:permission="com.mau.remote.permission.PLAYER" />
 
         <!-- Joint Launcher on this device sends its accent here (see Accent) -->
+        <!-- exported: real intent target, Joint Launcher sends the accent; input is parsed to a 24-bit colour, so another app can at most change the OK ring colour -->
         <receiver android:name=".Accent$Receiver" android:exported="true">
             <intent-filter><action android:name="com.mau.remote.ACCENT" /></intent-filter>
         </receiver>
         <!-- upkeep over adb only (see Admin): DUMP is held by the adb shell, not by apps -->
+        <!-- exported: permission-bound, android.permission.DUMP (adb shell only, no app holds it) -->
         <receiver android:name=".Admin" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter><action android:name="com.mau.remote.FORGET" /></intent-filter>
         </receiver>
@@ -95,6 +99,7 @@
         </receiver>
 
         <!-- the home-screen remote (Joint Launcher's slide-out drawers host two) -->
+        <!-- exported: required for an app widget provider, so the home screen can bind and update it -->
         <receiver android:name=".RemoteWidget" android:exported="true" android:label="Joint Remote">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -102,6 +107,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/remote_widget" />
         </receiver>
         <receiver android:name=".RemoteWidget$Press" android:exported="false" />
+        <!-- exported: real intent target, the home screen starts it with APPWIDGET_CONFIGURE when the widget is placed -->
         <activity android:name=".RemoteWidgetConfig" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -111,6 +117,7 @@
             android:excludeFromRecents="true" android:taskAffinity="" />
 
         <!-- the watch's presses arrive here; Google Play services only delivers them from our own signed watch app -->
+        <!-- exported: real intent target, Google Play services binds it for MESSAGE_RECEIVED from our own signed watch app -->
         <service android:name=".WatchRelay" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />

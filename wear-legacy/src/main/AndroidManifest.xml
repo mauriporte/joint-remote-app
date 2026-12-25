@@ -12,6 +12,7 @@
         <!-- works only with the phone app: the phone presses the keys -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
 
+        <!-- exported: launcher entry on the watch (MAIN/LAUNCHER) -->
         <activity android:name=".WearActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
